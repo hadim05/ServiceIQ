@@ -1,0 +1,148 @@
+{% extends "orders/base.html" %}
+
+{% block title %}Create Order - ServiceIQ{% endblock %}
+
+{% block content %}
+
+    <div class="page-header">
+
+        <div>
+            <p class="breadcrumb">Workspace / Orders / Create</p>
+
+            <h1>Create New Order</h1>
+
+            <p class="page-description">
+                Select products and enter customer quantities.
+            </p>
+        </div>
+
+        <a class="btn btn-secondary"
+           href="{% url 'order_dashboard' %}">
+            Back to Orders
+        </a>
+
+    </div>
+
+
+    {% if error %}
+
+        <div class="alert alert-danger" role="alert">
+            {{ error }}
+        </div>
+
+    {% endif %}
+
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Select Products</h2>
+            <p>Enter the quantity required for each product.</p>
+        </div>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <div class="table-wrapper">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Unit Price</th>
+                            <th>Available Stock</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for product in products %}
+
+                            <tr>
+
+                                <td class="product-name">
+                                    {{ product.name }}
+                                </td>
+
+                                <td>
+                                    £{{ product.price|floatformat:2 }}
+                                </td>
+
+                                <td>
+
+                                    {% if product.stock == 0 %}
+
+                                        <span class="status-badge status-danger">
+                                            Out of stock
+                                        </span>
+
+                                    {% elif product.stock <= 10 %}
+
+                                        <span class="status-badge status-warning">
+                                            {{ product.stock }} available
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="status-badge status-success">
+                                            {{ product.stock }} available
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    <input
+                                        class="quantity-input"
+                                        type="number"
+                                        name="quantity_{{ product.id }}"
+                                        min="0"
+                                        max="{{ product.stock }}"
+                                        value="0"
+                                        aria-label="Quantity for {{ product.name }}"
+                                        {% if product.stock == 0 %}disabled{% endif %}
+                                    >
+
+                                </td>
+
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    No products available.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <div class="order-panel-footer">
+
+                <p class="form-hint">
+                    Stock will be deducted when the order is created.
+                </p>
+
+                <button type="submit" class="btn btn-primary">
+                    Create Order
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+{% endblock %}

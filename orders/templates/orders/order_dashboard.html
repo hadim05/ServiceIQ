@@ -1,0 +1,194 @@
+{% extends "orders/base.html" %}
+
+{% block title %}Order Dashboard - ServiceIQ{% endblock %}
+
+{% block content %}
+
+    <div class="page-header">
+
+        <div>
+            <p class="breadcrumb">Workspace / Orders</p>
+
+            <h1>Order Management</h1>
+
+            <p class="page-description">
+                Track and manage customer orders.
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           href="{% url 'create_order' %}">
+            + Create Order
+        </a>
+
+    </div>
+
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <p class="stat-label">Pending</p>
+            <h2 class="stat-value text-warning">
+                {{ pending_count }}
+            </h2>
+            <p class="stat-description">Awaiting preparation</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Preparing</p>
+            <h2 class="stat-value text-info">
+                {{ preparing_count }}
+            </h2>
+            <p class="stat-description">Currently being prepared</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Ready</p>
+            <h2 class="stat-value text-success">
+                {{ ready_count }}
+            </h2>
+            <p class="stat-description">Ready for collection</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Completed</p>
+            <h2 class="stat-value">
+                {{ completed_count }}
+            </h2>
+            <p class="stat-description">All completed orders</p>
+        </div>
+
+    </div>
+
+
+    <div class="orders-list">
+
+        {% for order in orders %}
+
+            <section class="panel">
+
+                <div class="panel-header order-panel-header">
+
+                    <div>
+                        <h2>Order #{{ order.id }}</h2>
+
+                        <p>
+                            {{ order.created_at|date:"d M Y, H:i" }}
+                        </p>
+                    </div>
+
+                    <span class="status-badge status-{{ order.status }}">
+                        {{ order.get_status_display }}
+                    </span>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table class="data-table">
+
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in order.items.all %}
+
+                                <tr>
+                                    <td class="product-name">
+                                        {{ item.product.name }}
+                                    </td>
+
+                                    <td>{{ item.quantity }}</td>
+
+                                    <td>
+                                        £{{ item.unit_price|floatformat:2 }}
+                                    </td>
+
+                                    <td>
+                                        £{{ item.total_price|floatformat:2 }}
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div class="order-panel-footer">
+
+                    <div class="order-total">
+                        <span>Order Total</span>
+
+                        <strong>
+                            £{{ order.total|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    {% if user.is_superuser or "Manager" in user_roles %}
+
+                        {% if order.status != "completed" %}
+
+                            <form method="POST"
+                                  action="{% url 'update_order_status' order.id %}">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-primary">
+
+                                    {% if order.status == "pending" %}
+                                        Start Preparing
+
+                                    {% elif order.status == "preparing" %}
+                                        Mark as Ready
+
+                                    {% elif order.status == "ready" %}
+                                        Complete Order
+
+                                    {% endif %}
+
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                    {% endif %}
+
+                </div>
+
+            </section>
+
+        {% empty %}
+
+            <section class="panel">
+
+                <div class="order-empty-state">
+                    <h2>No Orders Yet</h2>
+
+                    <p>Create your first order to get started.</p>
+
+                    <a class="btn btn-primary"
+                       href="{% url 'create_order' %}">
+                        + Create Order
+                    </a>
+                </div>
+
+            </section>
+
+        {% endfor %}
+
+    </div>
+
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "orders/base.html" %}
+
+{% block title %}Access Denied - ServiceIQ{% endblock %}
+
+{% block content %}
+
+<div class="error-container">
+
+    <section class="panel error-panel">
+
+        <div class="error-code">403</div>
+
+        <h1>Access Denied</h1>
+
+        <p class="page-description">
+            You do not have permission to access this page.
+            Contact your manager if you believe this is a mistake.
+        </p>
+
+        <div class="error-actions">
+
+            {% if user.is_superuser or "Manager" in user_roles %}
+
+                <a href="{% url 'sales_dashboard' %}"
+                   class="btn btn-primary">
+                    Return to Dashboard
+                </a>
+
+            {% elif "Cashier" in user_roles %}
+
+                <a href="{% url 'order_dashboard' %}"
+                   class="btn btn-primary">
+                    Return to Orders
+                </a>
+
+            {% elif "Kitchen" in user_roles %}
+
+                <a href="{% url 'kitchen_dashboard' %}"
+                   class="btn btn-primary">
+                    Return to Kitchen
+                </a>
+
+            {% endif %}
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit" class="btn btn-secondary">
+                    Sign Out
+                </button>
+            </form>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

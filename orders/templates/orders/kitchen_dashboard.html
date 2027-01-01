@@ -1,0 +1,318 @@
+{% extends "orders/base.html" %}
+
+{% block title %}Kitchen Dashboard - ServiceIQ{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <div>
+        <p class="breadcrumb">Workspace / Kitchen</p>
+
+        <h1>Kitchen Order Queue</h1>
+
+        <p class="page-description">
+            Manage active orders and food preparation.
+        </p>
+
+        <p id="connection-status" class="text-success">
+            Connecting to kitchen API...
+        </p>
+    </div>
+
+    {% if user.is_superuser or "Manager" in user_roles %}
+        <a class="btn btn-secondary"
+           href="{% url 'order_dashboard' %}">
+            View All Orders
+        </a>
+    {% endif %}
+
+</div>
+
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <p class="stat-label">Pending</p>
+
+        <h2 id="pending-count" class="stat-value text-warning">
+            {{ pending_count }}
+        </h2>
+
+        <p class="stat-description">Awaiting preparation</p>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Preparing</p>
+
+        <h2 id="preparing-count" class="stat-value text-info">
+            {{ preparing_count }}
+        </h2>
+
+        <p class="stat-description">Currently being prepared</p>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Ready</p>
+
+        <h2 id="ready-count" class="stat-value text-success">
+            {{ ready_count }}
+        </h2>
+
+        <p class="stat-description">Ready for collection</p>
+    </div>
+
+</div>
+
+
+<div id="csrf-container" hidden>
+    {% csrf_token %}
+</div>
+
+
+<div id="kitchen-grid" class="kitchen-grid"></div>
+
+
+<section id="empty-state" class="panel" hidden>
+
+    <div class="order-empty-state">
+
+        <h2>No Active Orders</h2>
+
+        <p>
+            You're all caught up. New orders will appear automatically.
+        </p>
+
+    </div>
+
+</section>
+
+
+<template id="ticket-template">
+
+    <section class="panel kitchen-ticket">
+
+        <div class="panel-header order-panel-header">
+
+            <div>
+                <h2 class="ticket-id"></h2>
+                <p class="ticket-date"></p>
+            </div>
+
+            <span class="status-badge"></span>
+
+        </div>
+
+        <div class="ticket-body">
+
+            <h3>Items to Prepare</h3>
+
+            <ul class="ticket-items"></ul>
+
+        </div>
+
+        <div class="ticket-footer">
+
+            <form method="POST">
+
+                <input type="hidden" name="csrfmiddlewaretoken">
+
+                <input type="hidden" name="source" value="kitchen">
+
+                <button type="submit" class="btn btn-primary">
+                </button>
+
+            </form>
+
+        </div>
+
+    </section>
+
+</template>
+
+
+<script>
+
+    const csrfToken = document.querySelector(
+        "#csrf-container input[name='csrfmiddlewaretoken']"
+    ).value;
+
+    let previousOrders = null;
+
+    let submitting = false;
+
+    const actionLabels = {
+        pending: "Start Preparing",
+        preparing: "Mark as Ready",
+        ready: "Complete Order"
+    };
+
+
+    function renderOrders(orders) {
+
+        const grid = document.getElementById("kitchen-grid");
+
+        const emptyState = document.getElementById("empty-state");
+
+        const template = document.getElementById("ticket-template");
+
+        grid.replaceChildren();
+
+        emptyState.hidden = orders.length !== 0;
+
+        for (const order of orders) {
+
+            const ticket = template.content.cloneNode(true);
+
+            const section = ticket.querySelector(".kitchen-ticket");
+
+            section.classList.add("ticket-" + order.status);
+
+            ticket.querySelector(".ticket-id").textContent =
+                "Order #" + order.id;
+
+            ticket.querySelector(".ticket-date").textContent =
+                order.created_at;
+
+            const badge = ticket.querySelector(".status-badge");
+
+            badge.classList.add("status-" + order.status);
+
+            badge.textContent = order.status_display;
+
+            const itemsList = ticket.querySelector(".ticket-items");
+
+
+            for (const item of order.items) {
+
+                const listItem = document.createElement("li");
+
+                const quantity = document.createElement("span");
+
+                quantity.className = "item-quantity";
+
+                quantity.textContent = item.quantity + "x";
+
+                const name = document.createElement("span");
+
+                name.className = "item-name";
+
+                name.textContent = item.name;
+
+                listItem.append(quantity, name);
+
+                itemsList.appendChild(listItem);
+
+            }
+
+
+            const form = ticket.querySelector("form");
+
+            form.action = order.update_url;
+
+            form.querySelector(
+                "input[name='csrfmiddlewaretoken']"
+            ).value = csrfToken;
+
+            const button = form.querySelector("button");
+
+            button.textContent = actionLabels[order.status];
+
+            form.addEventListener("submit", function(event) {
+
+                if (submitting) {
+                    event.preventDefault();
+                    return;
+                }
+
+                submitting = true;
+
+                button.disabled = true;
+
+                button.textContent = "Updating...";
+
+            });
+
+            grid.appendChild(ticket);
+
+        }
+
+    }
+
+
+    async function fetchKitchenOrders() {
+
+        const connectionStatus = document.getElementById(
+            "connection-status"
+        );
+
+        try {
+
+            const response = await fetch(
+                "{% url 'api_kitchen_orders' %}",
+                { cache: "no-store" }
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Request failed: " + response.status
+                );
+
+            }
+
+            const data = await response.json();
+
+            if (submitting) {
+                return;
+            }
+
+            document.getElementById("pending-count").textContent =
+                data.pending_count;
+
+            document.getElementById("preparing-count").textContent =
+                data.preparing_count;
+
+            document.getElementById("ready-count").textContent =
+                data.ready_count;
+
+            const currentOrders = JSON.stringify(data.orders);
+
+            if (currentOrders !== previousOrders) {
+
+                renderOrders(data.orders);
+
+                previousOrders = currentOrders;
+
+            }
+
+            connectionStatus.textContent = "Live updates connected";
+
+            connectionStatus.className = "text-success";
+
+        } catch (error) {
+
+            console.error("Kitchen update failed:", error);
+
+            connectionStatus.textContent =
+                "Connection lost. Orders may be outdated. Retrying...";
+
+            connectionStatus.className = "text-danger";
+
+        } finally {
+
+            if (!submitting) {
+
+                setTimeout(fetchKitchenOrders, 5000);
+
+            }
+
+        }
+
+    }
+
+    fetchKitchenOrders();
+
+</script>
+
+{% endblock %}

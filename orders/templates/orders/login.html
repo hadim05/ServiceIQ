@@ -1,0 +1,43 @@
+{% extends "orders/base.html" %}
+
+{% block title %}ServiceIQ - Login{% endblock %}
+
+{% block navbar %}
+{% endblock %}
+
+{% block content %}
+
+    <div class="auth-container">
+
+        <section class="panel auth-card">
+
+            <div class="auth-brand">
+                <span class="brand-icon">S</span>
+                <h1>ServiceIQ</h1>
+            </div>
+
+            <h2>Employee Login</h2>
+
+            <p class="page-description">
+                Sign in to access your workspace.
+            </p>
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                {{ form.as_p }}
+
+                <input type="hidden" name="next" value="{{ next }}">
+
+                <button type="submit" class="btn btn-primary">
+                    Sign In
+                </button>
+
+            </form>
+
+        </section>
+
+    </div>
+
+{% endblock %}

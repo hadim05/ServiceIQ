@@ -1,0 +1,286 @@
+{% extends "orders/base.html" %}
+
+{% block title %}Sales Analytics - ServiceIQ{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <p class="breadcrumb">Workspace / Sales Analytics</p>
+        <h1>Sales Analytics</h1>
+        <p class="page-description">
+            Monitor revenue and business performance.
+        </p>
+    </div>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <p class="stat-label">Total Revenue</p>
+        <h2 class="stat-value text-success">
+            £{{ total_revenue|floatformat:2 }}
+        </h2>
+        <p class="stat-description">Lifetime completed sales</p>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Today's Revenue</p>
+        <h2 class="stat-value text-success">
+            £{{ today_revenue|floatformat:2 }}
+        </h2>
+        <p class="stat-description">
+            Completed orders created today
+        </p>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Completed Orders</p>
+        <h2 class="stat-value text-info">
+            {{ total_completed_orders }}
+        </h2>
+        <p class="stat-description">Successfully fulfilled orders</p>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Average Order Value</p>
+        <h2 class="stat-value">
+            £{{ average_order_value|floatformat:2 }}
+        </h2>
+        <p class="stat-description">Revenue per completed order</p>
+    </div>
+
+</div>
+
+
+<div class="analytics-grid">
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Revenue Performance</h2>
+            <p>Daily revenue from completed orders</p>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="revenueChart"></canvas>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Best-Selling Products</h2>
+            <p>Top five products by quantity sold</p>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="productsChart"></canvas>
+        </div>
+
+    </section>
+
+</div>
+
+
+<div class="analytics-grid">
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Daily Sales History</h2>
+            <p>Revenue breakdown by order date</p>
+        </div>
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for sale_date, revenue in sorted_daily_sales %}
+
+                        <tr>
+                            <td>{{ sale_date|date:"d M Y" }}</td>
+                            <td class="text-success">
+                                £{{ revenue|floatformat:2 }}
+                            </td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="2" class="empty-state">
+                                No completed sales yet.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <h2>Product Performance</h2>
+            <p>All products ranked by quantity sold</p>
+        </div>
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Product</th>
+                        <th>Units Sold</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for product_name, quantity in sorted_products %}
+
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ product_name }}</td>
+                            <td>{{ quantity }}</td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="3" class="empty-state">
+                                No product sales yet.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+{{ revenue_chart|json_script:"revenue-data" }}
+{{ products_chart|json_script:"products-data" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+<script>
+
+    const revenueData = JSON.parse(
+        document.getElementById("revenue-data").textContent
+    );
+
+    const productsData = JSON.parse(
+        document.getElementById("products-data").textContent
+    );
+
+    Chart.defaults.color = "#94a3b8";
+    Chart.defaults.borderColor = "#334155";
+
+    new Chart(document.getElementById("revenueChart"), {
+        type: "line",
+
+        data: {
+            labels: revenueData.labels,
+
+            datasets: [{
+                label: "Revenue",
+                data: revenueData.values,
+                borderColor: "#10b981",
+                backgroundColor: "rgba(16, 185, 129, 0.12)",
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+
+                    ticks: {
+                        callback: function(value) {
+                            return "£" + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+
+    new Chart(document.getElementById("productsChart"), {
+        type: "bar",
+
+        data: {
+            labels: productsData.labels,
+
+            datasets: [{
+                label: "Units Sold",
+                data: productsData.values,
+                backgroundColor: "#10b981",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                x: {
+                    beginAtZero: true,
+
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+</script>
+
+{% endblock %}

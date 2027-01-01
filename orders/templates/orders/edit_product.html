@@ -1,0 +1,50 @@
+{% extends "orders/base.html" %}
+
+{% block title %}Edit Product - ServiceIQ{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <p class="breadcrumb">Workspace / Products / Edit</p>
+        <h1>Edit Product</h1>
+        <p class="page-description">
+            Update the details of {{ product.name }}.
+        </p>
+    </div>
+
+    <a href="{% url 'home' %}" class="btn btn-secondary">
+        Back to Products
+    </a>
+</div>
+
+<section class="panel form-panel">
+
+    <div class="panel-header">
+        <h2>Product Information</h2>
+        <p>Manage product pricing and stock levels.</p>
+    </div>
+
+    <form method="POST" class="product-form">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <div class="form-actions">
+
+            <a href="{% url 'home' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                Save Changes
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

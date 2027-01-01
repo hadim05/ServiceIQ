@@ -1,0 +1,99 @@
+<aside class="sidebar">
+
+    <div class="sidebar-brand">
+
+        <span class="brand-icon">S</span>
+
+        <div>
+            <h2>ServiceIQ</h2>
+            <p>Restaurant Management</p>
+        </div>
+
+    </div>
+
+    <nav class="sidebar-nav">
+
+        <p class="nav-label">WORKSPACE</p>
+
+        {% with current_page=request.resolver_match.url_name %}
+
+            {% if user.is_superuser or "Manager" in user_roles or "Cashier" in user_roles %}
+
+                <a href="{% url 'home' %}"
+                   class="nav-link {% if current_page == 'home' or current_page == 'add_product' or current_page == 'edit_product' or current_page == 'delete_product' %}active{% endif %}">
+                    Products
+                </a>
+
+                <a href="{% url 'order_dashboard' %}"
+                   class="nav-link {% if current_page == 'order_dashboard' or current_page == 'create_order' %}active{% endif %}">
+                    Orders
+                </a>
+
+            {% endif %}
+
+
+            {% if user.is_superuser or "Manager" in user_roles or "Kitchen" in user_roles %}
+
+                <a href="{% url 'kitchen_dashboard' %}"
+                   class="nav-link {% if current_page == 'kitchen_dashboard' %}active{% endif %}">
+                    Kitchen
+                </a>
+
+            {% endif %}
+
+
+            {% if user.is_superuser or "Manager" in user_roles %}
+
+                <a href="{% url 'sales_dashboard' %}"
+                   class="nav-link {% if current_page == 'sales_dashboard' %}active{% endif %}">
+                    Sales Analytics
+                </a>
+
+            {% endif %}
+
+        {% endwith %}
+
+    </nav>
+
+
+    {% if user.is_authenticated %}
+
+        <div class="sidebar-footer">
+
+            <div class="user-profile">
+
+                <div class="user-avatar">
+                    {{ user.username|first|upper }}
+                </div>
+
+                <div>
+
+                    <strong>{{ user.username }}</strong>
+
+                    <p>
+                        {% if user.is_superuser %}
+                            Administrator
+                        {% else %}
+                            {{ user_roles|join:", " }}
+                        {% endif %}
+                    </p>
+
+                </div>
+
+            </div>
+
+            <form method="POST" action="{% url 'logout' %}">
+
+                {% csrf_token %}
+
+                <button type="submit" class="logout-button">
+                    Sign Out
+                </button>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+
+</aside>
